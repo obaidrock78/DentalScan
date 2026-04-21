@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Patient {
+  id         String   @id @default(cuid())
+  name       String
+  email      String   @unique
+  phone      String?
+  birthDate  String?
+  createdAt  DateTime @default(now())
+  scans      Scan[]
+  threads    Thread[]
+}
+
+model Dentist {
+  id            String         @id @default(cuid())
+  name          String
+  clinicName    String
+  email         String         @unique
+  createdAt     DateTime       @default(now())
+  threads       Thread[]
+  notifications Notification[]
+}
+
+model Scan {
+  id           String        @id @default(cuid())
+  patientId    String
+  patient      Patient       @relation(fields: [patientId], references: [id])
+  status       String        @default("PROCESSING")
+  angles       String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  notification Notification?
+  thread       Thread?
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  dentistId  String
+  dentist    Dentist          @relation(fields: [dentistId], references: [id])
+  scanId     String           @unique
+  scan       Scan             @relation(fields: [scanId], references: [id])
+  type       String           @default("SCAN_COMPLETED")
+  isRead     Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+  readAt     DateTime?
+}
+
+model Thread {
+  id        String    @id @default(cuid())
+  scanId    String    @unique
+  scan      Scan      @relation(fields: [scanId], references: [id])
+  patientId String
+  patient   Patient   @relation(fields: [patientId], references: [id])
+  dentistId String
+  dentist   Dentist   @relation(fields: [dentistId], references: [id])
+  createdAt DateTime  @default(now())
+  messages  Message[]
+}
+
+model Message {
+  id         String     @id @default(cuid())
+  threadId   String
+  thread     Thread     @relation(fields: [threadId], references: [id])
+  senderId   String
+  senderType String
+  content    String
+  createdAt  DateTime   @default(now())
+}
